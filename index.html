@@ -292,7 +292,7 @@ dialog select{display:block;width:100%;min-height:46px;margin-top:6px;font-size:
     </form>
   </section>
 </main>
-<footer class="wrap"><p id="foot"></p><button type="button" class="btn small" id="admin-btn">기록 담당 로그인</button></footer>
+<footer class="wrap"><div><p id="foot"></p><p id="visits" style="margin-top:4px"></p></div><button type="button" class="btn small" id="admin-btn">기록 담당 로그인</button></footer>
 <dialog id="login-dlg"><form id="login-form" method="dialog" novalidate>
   <h3 style="margin:0 0 6px">기록 담당 로그인</h3>
   <p class="sub">기록 담당자로 지정된 사람만 경기 결과를 등록·수정할 수 있습니다.</p>
@@ -713,6 +713,10 @@ $('#login-form').addEventListener('submit', async (ev) => {
 document.addEventListener('visibilitychange', () => { if (!document.hidden && !S.F) load(); });
 setInterval(() => { if (!document.hidden && !S.F) load(); }, 60000);
 (async () => {
+  (async () => {
+    let vid = store.get('fc_vid'); if (!vid) { vid = uid(); store.set('fc_vid', vid); }
+    try { const v = await rpc('fc_visit', {p_vid: vid}); if (v) $('#visits').textContent = `오늘 방문 ${v.today}명 · 누적 방문자 ${v.total}명`; } catch {}
+  })();
   await Promise.all([load(), loadWriters()]);
   if (PASS) { const role = await whoami(PASS); if (role) setRole(role, PASS); else { PASS = null; store.set('fc_pass', null); } }
 })();
