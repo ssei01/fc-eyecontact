@@ -1,0 +1,722 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FC 아이컨택 경기 기록</title>
+<link rel="icon" href="emblem.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#f6f4f1,#111111);--panel:light-dark(#ffffff,#1c1c1c);--ink:light-dark(#141414,#f2f2f2);--mute:light-dark(#5f5a55,#a8a29c);
+--line:light-dark(#e3ddd6,#2e2e2e);--red:#d7372d;--red2:light-dark(#c4302a,#ff6a5c);--gold:#f2d50f;--soft:light-dark(#fbeceb,#2a1715);
+--win:light-dark(#1d6b3a,#5cc480);--loss:light-dark(#b42318,#ff7b6e);--draw:light-dark(#6b7280,#a3aab5)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;word-break:keep-all;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
+button,input,select{font:inherit;color:inherit}
+[hidden]{display:none!important}
+.wrap{max-width:1100px;margin:0 auto;padding:0 16px}
+header.band{background:#151515;color:#fff;border-bottom:6px solid var(--red);box-shadow:inset 0 -10px 0 -4px var(--gold);background-image:radial-gradient(circle at 12% 40%,rgba(215,55,45,.28),transparent 55%)}
+.band .wrap{padding-top:24px;padding-bottom:22px;display:grid;gap:18px;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);align-items:center}
+.brand{display:flex;align-items:center;gap:20px}
+.brand img{width:clamp(88px,13vw,140px);height:auto;flex:none;filter:drop-shadow(0 4px 14px rgba(0,0,0,.45))}
+h1{font-family:"Black Han Sans","Noto Sans KR",sans-serif;font-weight:400;font-size:clamp(28px,4.6vw,48px);line-height:1.05;margin:0}
+.season{display:flex;align-items:center;gap:10px;margin-top:12px}
+.season select{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.35);color:#fff;border-radius:8px;min-height:44px;padding:0 12px;font-size:16px}
+.season select option{color:#111}
+.board{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.board div{background:rgba(255,255,255,.07);border-radius:10px;padding:10px 12px;container-type:inline-size;overflow:hidden}
+.board span{display:block;font-size:13px;opacity:.8;line-height:1.25;min-height:2.5em;word-break:keep-all}
+.board strong{display:block;font-family:"Black Han Sans",sans-serif;font-weight:400;font-size:clamp(18px,21cqi,30px);white-space:nowrap;font-variant-numeric:tabular-nums}
+.board strong b{color:var(--gold);font-weight:400}
+.board{grid-template-columns:1.45fr 1fr 1fr}
+#b-rec{font-size:clamp(15px,14.5cqi,30px)}
+nav.tabs{position:sticky;top:0;z-index:5;background:var(--panel);border-bottom:1px solid var(--line)}
+nav.tabs .wrap{display:flex}
+nav.tabs a{flex:1 1 0;display:flex;justify-content:center;align-items:center;min-height:52px;padding:0 6px;text-decoration:none;color:var(--mute);font-weight:500;border-bottom:3px solid transparent;text-align:center}
+nav.tabs a[aria-current=page]{color:var(--ink);border-bottom-color:var(--red)}
+main{padding:20px 0 90px}
+h2{font-size:21px;margin:0 0 4px}
+.sub{color:var(--mute);margin:0 0 14px;font-size:15px}
+.msg{padding:14px 16px;border-radius:10px;background:var(--panel);border:1px solid var(--line);margin-bottom:14px}
+.msg.warn{border-color:var(--loss);color:var(--loss)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.leaders{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:16px}
+.leaders span{font-size:13px;color:var(--mute)}
+.leaders strong{display:block;font-size:17px;line-height:1.35}
+.leaders em{font-style:normal;font-family:"Black Han Sans",sans-serif;font-size:26px;color:var(--red2)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;background:var(--panel);border:1px solid var(--line);border-radius:10px;font-variant-numeric:tabular-nums}
+th,td{padding:0 10px;height:46px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th:nth-child(-n+2),td:nth-child(-n+2){text-align:left}
+#stats-table th{padding:0}
+th button{all:unset;box-sizing:border-box;display:flex;align-items:center;justify-content:flex-end;gap:3px;width:100%;height:46px;padding:0 10px;cursor:pointer;font-size:13px;color:var(--mute);font-weight:500}
+th:nth-child(-n+2) button{justify-content:flex-start}
+th button::after{content:"↕";font-size:11px;opacity:.45}
+th[aria-sort=ascending] button,th[aria-sort=descending] button{color:var(--ink);font-weight:700}
+th[aria-sort=ascending] button::after{content:"▲";opacity:1;color:var(--red2)}
+th[aria-sort=descending] button::after{content:"▼";opacity:1;color:var(--red2)}
+th button:focus-visible{outline:2px solid var(--red2);outline-offset:-2px}
+.roster th{font-size:13px;color:var(--mute);font-weight:500}
+td.no{color:var(--mute);width:3.5em}
+td.nm{font-weight:500}
+td.pts{font-weight:700;color:var(--red2)}
+tr.zero td{color:var(--mute)}
+.legend{font-size:13px;color:var(--mute);margin:8px 0 0}
+.addbar{margin-bottom:14px}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:0 18px;border-radius:12px;border:1px solid var(--line);background:var(--panel);cursor:pointer;font-weight:500;text-decoration:none}
+.btn.pri{background:var(--red);border-color:var(--red);color:#fff;font-weight:700}
+.btn.wide{width:100%;font-size:17px;min-height:54px}
+.btn.danger{color:var(--loss)}
+.btn.small{min-height:40px;padding:0 14px;font-size:15px}
+.btn:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:2px solid var(--red2);outline-offset:2px}
+.matches{display:grid;gap:10px}
+details.match{background:var(--panel);border:1px solid var(--line);border-radius:12px}
+details.match summary{list-style:none;cursor:pointer;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;align-items:center;padding:14px 16px}
+details.match summary::-webkit-details-marker{display:none}
+.wk{font-size:13px;color:var(--mute)}
+.wk b{color:var(--ink);font-size:15px;margin-right:6px}
+.opp{font-weight:700;font-size:18px;grid-column:1}
+.score{grid-row:1/3;grid-column:2;text-align:right;font-family:"Black Han Sans",sans-serif;font-size:30px;line-height:1;font-variant-numeric:tabular-nums;white-space:nowrap}
+.res{display:inline-block;font-family:"Noto Sans KR";font-size:13px;font-weight:700;padding:3px 9px;border-radius:999px;color:#fff;vertical-align:middle;margin-left:8px}
+.res.W{background:var(--win)}.res.L{background:var(--loss)}.res.D{background:var(--draw)}
+.res.N{background:none;color:var(--mute);border:1px solid var(--line)}
+.hint{grid-column:1/-1;font-size:14px;color:var(--mute)}
+.detail{border-top:1px solid var(--line);padding:12px 16px 16px;display:grid;gap:10px;font-size:15px}
+.detail h4{margin:0 0 2px;font-size:13px;color:var(--mute);font-weight:500}
+.detail ol{margin:0;padding-left:1.4em}
+.detail p{margin:0}
+.ed h3{font-size:17px;margin:22px 0 10px;display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.ed h3 small{font-weight:400;color:var(--mute);font-size:14px}
+.ed h3 .n{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--red);color:#fff;font-size:14px;align-self:center}
+label.f{display:grid;gap:4px;font-size:14px;color:var(--mute);margin-bottom:12px}
+label.f input{font-size:17px;min-height:50px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink)}
+.qbox{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:6px 10px}
+.qhead,.qrow{display:grid;grid-template-columns:2.6em minmax(0,1fr) 1em minmax(0,1fr) 32px;align-items:center;gap:4px}
+.qhead{font-size:13px;color:var(--mute);text-align:center;padding:4px 0}
+.qrow{min-height:56px;border-top:1px solid var(--line)}
+.qrow b{font-size:15px}
+.qrow .ctl{display:flex;align-items:center;justify-content:center;gap:4px}
+.qrow output{font-family:"Black Han Sans",sans-serif;font-size:26px;min-width:1.2em;text-align:center}
+.qrow .colon{text-align:center;font-size:20px}
+.qrow .x{width:32px;height:40px;border:0;background:none;color:var(--mute);font-size:20px;cursor:pointer}
+.qtotal{display:grid;grid-template-columns:2.6em minmax(0,1fr) 1em minmax(0,1fr) 32px;align-items:center;gap:4px;border-top:2px solid var(--ink);min-height:52px;font-weight:700}
+.qtotal output{font-family:"Black Han Sans",sans-serif;font-size:30px;text-align:center;color:var(--red2)}
+.qtbl{border-collapse:collapse;width:auto;min-width:100%;border:1px solid var(--line);border-radius:8px;font-size:14px}
+.qtbl th,.qtbl td{height:34px;padding:0 8px;text-align:center;border-bottom:1px solid var(--line)}
+.qtbl th{color:var(--mute);font-weight:500;font-size:12px}
+.qtbl td:first-child,.qtbl th:first-child{text-align:left}
+.qtbl .tot{font-weight:700;color:var(--red2)}
+.qstrip{grid-column:1/-1;display:flex;gap:6px;flex-wrap:wrap;margin-top:4px}
+.qstrip span{font-size:13px;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:1px 7px;font-variant-numeric:tabular-nums;color:var(--mute)}
+.qstrip span b{color:var(--ink);font-weight:500}
+.side{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px;text-align:center}
+.side span{display:block;font-size:13px;color:var(--mute)}
+.side .ctl{display:flex;align-items:center;justify-content:center;gap:6px;margin-top:4px}
+.side output{font-family:"Black Han Sans",sans-serif;font-size:40px;min-width:1.4em;line-height:1}
+.round{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--bg);font-size:24px;cursor:pointer;flex:none}
+.colon{font-family:"Black Han Sans";font-size:30px}
+.pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,128px),1fr));gap:8px}
+.pchip{display:flex;align-items:center;gap:6px;min-height:50px;padding:0 10px;border-radius:10px;border:2px solid var(--red);background:var(--soft);cursor:pointer;text-align:left;font-weight:500}
+.pchip em{font-style:normal;font-size:13px;color:var(--mute);min-width:2em}
+.pchip[aria-pressed=false]{border:1px solid var(--line);background:var(--panel);color:var(--mute)}
+.qtabs{display:flex;gap:6px;overflow-x:auto;padding:2px 0 8px;position:sticky;top:52px;z-index:4;background:var(--bg)}
+.qtab{flex:none;min-width:76px;min-height:54px;border-radius:12px;border:1px solid var(--line);background:var(--panel);cursor:pointer;line-height:1.2;padding:4px 10px}
+.qtab b{display:block;font-size:16px}.qtab small{font-size:12px;color:var(--mute)}
+.qtab[aria-selected=true]{background:var(--red);border-color:var(--red);color:#fff}.qtab[aria-selected=true] small{color:#fff;opacity:.9}
+.qtab.add{border-style:dashed;color:var(--mute);font-weight:700}
+.qpanel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px}
+.qpanel h4{margin:16px 0 8px;font-size:15px;display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}.qpanel h4:first-child{margin-top:0}
+.qpanel h4 small{font-weight:400;color:var(--mute);font-size:13px}
+.qscore{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:center}
+.qscore .side{background:var(--bg)}
+.qsum{margin-top:12px;padding:12px 14px;border-radius:12px;background:#151515;color:#fff;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center}
+.qsum b{font-family:"Black Han Sans",sans-serif;font-size:26px;font-weight:400}
+.qsum span{font-size:14px;opacity:.85}
+.qlist{display:grid;gap:8px}
+.qline{border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+.qline b{color:var(--red2)}
+.qline p{margin:2px 0 0;font-size:14px;color:var(--mute)}
+.quick{display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap}
+.goals{display:grid;gap:8px}
+.goal{display:grid;grid-template-columns:auto minmax(0,1fr) minmax(0,1fr) auto;gap:8px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px 10px}
+.goal b{font-size:14px;color:var(--red2);white-space:nowrap}
+.goal select{width:100%;min-height:48px;font-size:16px;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:0 8px}
+.goal .x{width:44px;height:44px;border:0;background:none;font-size:22px;color:var(--mute);cursor:pointer}
+.warn-line{font-size:14px;color:var(--loss);margin:8px 0 0}
+.savebar{position:sticky;bottom:0;z-index:6;background:var(--bg);border-top:1px solid var(--line);padding:10px 0 calc(10px + env(safe-area-inset-bottom));display:flex;gap:8px;align-items:center;margin-top:20px}
+.savebar .btn.pri{flex:1}
+.status{font-size:14px;color:var(--mute)}
+.status.err{color:var(--loss)}
+.roster td input{width:5em;min-height:42px;padding:4px 8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);font-size:16px}
+.roster td input.nmi{width:8em}
+.addp{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.addp input{min-height:46px;padding:0 10px;border:1px solid var(--line);border-radius:10px;background:var(--panel);font-size:16px;width:7em}
+.addp input.nmi{width:10em}
+footer{color:var(--mute);font-size:13px;padding:0 16px 40px;display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+footer p{margin:0}
+dialog{border:1px solid var(--line);border-radius:14px;background:var(--panel);color:var(--ink);width:min(92vw,380px);padding:20px}
+dialog::backdrop{background:rgba(0,0,0,.5)}
+dialog select{display:block;width:100%;min-height:46px;margin-top:6px;font-size:16px;border:1px solid var(--line);border-radius:10px;padding:0 10px;background:var(--bg);color:var(--ink)}
+@media(max-width:760px){.band .wrap{grid-template-columns:1fr}.leaders{grid-template-columns:1fr 1fr}}
+@media(max-width:600px){
+ .band .wrap{padding-top:16px;padding-bottom:16px;gap:12px}
+ h1{font-size:26px}.brand{gap:14px}.brand img{width:84px}.season{margin-top:8px}
+ .board div{padding:8px 10px}.board span{font-size:12px}
+ nav.tabs a{font-size:15px}
+ h2{font-size:19px}.sub{font-size:14px}
+ .leaders{gap:8px}.leaders .card{padding:10px 12px}.leaders strong{font-size:15px}.leaders em{font-size:22px}
+ th,td{padding:0 6px}th button{padding:0 6px;font-size:12px}
+ .rate{display:none}
+ td.no{width:2.4em;font-size:13px}
+ .score{font-size:26px}
+ .goal{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 44px;grid-template-areas:'lb lb x' 'sc as as'}
+ .goal b{grid-area:lb}.goal .sc{grid-area:sc}.goal .as{grid-area:as}.goal .x{grid-area:x}
+ .qtabs{top:52px}
+ .round{width:40px;height:40px;font-size:20px}.qrow output{font-size:22px}
+ .roster td input{width:3.6em}.roster td input.nmi{width:6.5em}
+ .roster .car{display:none}
+}
+</style>
+</head>
+<body>
+<header class="band">
+  <div class="wrap">
+    <div class="brand">
+      <img src="emblem.png" alt="EYE CONTACT 엠블럼" width="140" height="140">
+      <div>
+        <h1>FC 아이컨택 경기 기록</h1>
+        <div class="season"><label for="season">시즌</label><select id="season"></select></div>
+      </div>
+    </div>
+    <div class="board" aria-live="polite">
+      <div><span>전적</span><strong id="b-rec">—</strong></div>
+      <div><span>득점:실점<br>(Total)</span><strong id="b-gf">—</strong></div>
+      <div><span>경기 수</span><strong id="b-n">—</strong></div>
+    </div>
+  </div>
+</header>
+<nav class="tabs" aria-label="메뉴"><div class="wrap">
+  <a href="#stats">선수 기록</a>
+  <a href="#matches">경기 결과</a>
+  <a href="#roster" id="tab-roster" hidden>선수 명단</a>
+</div></nav>
+<main class="wrap">
+  <div id="notice" class="msg" hidden></div>
+
+  <section id="v-stats">
+    <h2>선수 기록</h2>
+    <p class="sub">등록된 경기 결과로 자동 집계됩니다. 열 제목을 누르면 그 기준으로 정렬됩니다.</p>
+    <div class="leaders" id="leaders"></div>
+    <div class="scroll">
+      <table id="stats-table">
+        <thead><tr>
+          <th data-k="no" aria-sort="ascending"><button type="button">배번</button></th>
+          <th data-k="name"><button type="button">이름</button></th>
+          <th data-k="att"><button type="button">출석</button></th>
+          <th data-k="rate" class="rate"><button type="button">출석률</button></th>
+          <th data-k="g"><button type="button">득점</button></th>
+          <th data-k="a"><button type="button">도움</button></th>
+          <th data-k="pts"><button type="button">공격P</button></th>
+        </tr></thead>
+        <tbody id="stats-body"></tbody>
+      </table>
+    </div>
+    <p class="legend">출석 = 참석한 경기 수. 공격P(공격포인트) = 득점 + 도움.</p>
+  </section>
+
+  <section id="v-matches" hidden>
+    <h2>경기 결과</h2>
+    <p class="sub">경기를 누르면 골 기록과 출석 명단이 펼쳐집니다.</p>
+    <div class="addbar writer" hidden><button class="btn pri wide" type="button" id="add-match">+ 경기 결과 등록</button></div>
+    <div class="matches" id="match-list"></div>
+  </section>
+
+  <section id="v-edit" class="ed" hidden>
+    <h2 id="ed-title">경기 결과 등록</h2>
+    <p class="sub">참석 선수를 고른 뒤 쿼터마다 점수와 골을 기록하세요.</p>
+    <form id="ed-form" novalidate>
+      <h3><span class="n">1</span>경기 정보</h3>
+      <label class="f">경기 날짜<input type="date" id="f-date" required min="2027-01-01" max="2100-12-31"></label>
+      <label class="f">상대팀<input type="text" id="f-opp" list="opp-list" placeholder="예: FC 한강" autocomplete="off" enterkeyhint="done"></label>
+      <datalist id="opp-list"></datalist>
+
+      <h3><span class="n">2</span>오늘 참석 선수 <small id="att-sel-count"></small></h3>
+      <p class="sub">선수 명단에서 오늘 온 사람만 눌러 주세요. 골 기록에는 여기서 고른 선수만 나옵니다.</p>
+      <div class="quick"><button type="button" class="btn small" id="att-all">전원 선택</button><button type="button" class="btn small" id="att-none">전체 해제</button></div>
+      <div class="pgrid" id="att-grid"></div>
+
+      <h3><span class="n">3</span>쿼터별 기록 <small>쿼터를 고르고 점수와 골을 넣으세요</small></h3>
+      <div class="qtabs" id="qtabs" role="tablist" aria-label="쿼터 선택"></div>
+      <div class="qpanel" id="qpanel">
+        <h4 id="qp-title">1쿼터 점수</h4>
+        <div class="qscore">
+          <div class="side"><span>우리</span><div class="ctl"><button type="button" class="round" data-k="us" data-d="-1" aria-label="우리 점수 빼기">−</button><output id="q-us">0</output><button type="button" class="round" data-k="us" data-d="1" aria-label="우리 점수 더하기">+</button></div></div>
+          <span class="colon">:</span>
+          <div class="side"><span>상대</span><div class="ctl"><button type="button" class="round" data-k="them" data-d="-1" aria-label="상대 점수 빼기">−</button><output id="q-them">0</output><button type="button" class="round" data-k="them" data-d="1" aria-label="상대 점수 더하기">+</button></div></div>
+        </div>
+        <p class="sub" id="lu-empty" hidden>먼저 2단계에서 오늘 참석 선수를 골라 주세요.</p>
+        <h4>이 쿼터 골</h4>
+        <div class="goals" id="goals"></div>
+        <button type="button" class="btn wide" id="add-goal" style="margin-top:8px">+ 골 추가</button>
+        <p class="warn-line" id="goal-warn" hidden></p>
+        <button type="button" class="btn small danger" id="del-q" style="margin-top:12px" hidden>이 쿼터 삭제</button>
+      </div>
+      <div class="qsum"><div><span>합계 (Total)</span><br><b id="o-us">0</b> <b>:</b> <b id="o-them">0</b></div><span id="att-count"></span></div>
+
+      <label class="f" style="margin-top:18px">메모 (선택)<input type="text" id="f-note" placeholder="장소, 특이사항" autocomplete="off" enterkeyhint="done"></label>
+      <div id="del-wrap" hidden></div>
+
+      <div class="savebar">
+        <button type="button" class="btn" id="cancel-btn">취소</button>
+        <button type="submit" class="btn pri" id="save-btn">저장</button>
+      </div>
+      <p class="status" id="save-status" role="status"></p>
+    </form>
+  </section>
+
+  <section id="v-roster" hidden>
+    <h2>선수 명단</h2>
+    <p class="sub">배번과 이름을 고치면 바로 저장됩니다. 선수를 삭제하면 그 선수의 기록도 집계에서 빠집니다. '기록 담당'을 지정하면 그 선수만 자기 PIN으로 경기 결과를 등록·수정할 수 있습니다. 이 탭은 대표 관리자만 봅니다.</p>
+    <div class="scroll">
+      <table class="roster"><thead><tr><th>배번</th><th>이름</th><th class="car">통산 출석</th><th id="th-writer" hidden>기록 담당</th><th>관리</th></tr></thead><tbody id="roster-body"></tbody></table>
+    </div>
+    <form class="addp" id="add-form" novalidate>
+      <input type="number" id="a-no" placeholder="배번" min="0" max="999" inputmode="numeric" aria-label="배번">
+      <input type="text" id="a-name" class="nmi" placeholder="이름" aria-label="이름" autocomplete="off">
+      <button class="btn pri" type="submit">선수 추가</button>
+      <span class="status" id="add-status" role="status"></span>
+    </form>
+  </section>
+</main>
+<footer class="wrap"><p id="foot"></p><button type="button" class="btn small" id="admin-btn">기록 담당 로그인</button></footer>
+<dialog id="login-dlg"><form id="login-form" method="dialog" novalidate>
+  <h3 style="margin:0 0 6px">기록 담당 로그인</h3>
+  <p class="sub">기록 담당자로 지정된 사람만 경기 결과를 등록·수정할 수 있습니다.</p>
+  <label class="f">누구세요?<select id="login-who"></select></label>
+  <label class="f"><span id="login-lab">PIN (숫자 6자리)</span><input type="password" id="login-pass" autocomplete="current-password" enterkeyhint="go"></label>
+  <p class="status err" id="login-err" role="status"></p>
+  <div style="display:flex;gap:8px"><button type="button" class="btn" id="login-cancel">취소</button><button type="submit" class="btn pri" style="flex:1">로그인</button></div>
+</form></dialog>
+
+<script>
+{
+const $ = (s) => document.querySelector(s);
+const el = (tag, props = {}, ...kids) => { const e = document.createElement(tag); for (const [k, v] of Object.entries(props)) { if (k === 'class') e.className = v; else if (k === 'text') e.textContent = v; else if (k.startsWith('on')) e.addEventListener(k.slice(2), v); else e.setAttribute(k, v); } e.append(...kids); return e; };
+const START = '2027', START_DATE = '2027-01-01';
+const S = {db: null, players: new Map(), matches: [], pLoaded: false, mLoaded: false, season: null, picked: false, sort: {k: 'no', dir: 1}, editId: null, F: null, canWrite: false};
+const VIEWS = ['stats', 'matches', 'edit', 'roster'];
+const todayStr = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+const fmtDate = (s) => { const [y, m, d] = String(s || '').split('-'); if (!y) return ''; const w = '일월화수목금토'[new Date(+y, +m - 1, +d).getDay()]; return `${+m}월 ${+d}일 (${w})`; };
+const num = (v) => (v === '' || v === null || v === undefined || isNaN(+v)) ? null : +v;
+const byNo = (a, b) => (a.no ?? 9999) - (b.no ?? 9999) || String(a.name).localeCompare(String(b.name), 'ko');
+const pname = (pid) => S.players.get(pid)?.name || '(삭제된 선수)';
+const notice = (t, warn) => { const n = $('#notice'); n.hidden = !t; n.textContent = t || ''; n.classList.toggle('warn', !!warn); };
+const writeErr = (e) => (e && e.code === 'auth') ? '기록 권한이 없습니다. 다시 로그인해 주세요.' : '저장하지 못했습니다. 인터넷 연결을 확인하고 다시 시도해 주세요.';
+const sortedPlayers = () => [...S.players.values()].sort(byNo);
+
+function seasons() {
+  const ys = new Set(S.matches.map((m) => String(m.date || '').slice(0, 4)).filter((y) => y >= START));
+  const ty = todayStr().slice(0, 4); ys.add(ty > START ? ty : START);
+  return [...ys].sort().reverse();
+}
+const seasonMatches = () => S.matches.filter((m) => String(m.date || '').startsWith(S.season)).sort((a, b) => String(a.date).localeCompare(String(b.date)));
+const quartersOf = (m) => Array.isArray(m.quarters) && m.quarters.length ? m.quarters.map((q) => ({us: +q.us || 0, them: +q.them || 0})) : null;
+const result = (m) => (num(m.us) === null || num(m.them) === null) ? null : (m.us > m.them ? 'W' : m.us < m.them ? 'L' : 'D');
+
+function renderSeason() {
+  const ys = seasons();
+  if (!S.picked || !ys.includes(S.season)) S.season = ys.find((y) => S.matches.some((m) => String(m.date).startsWith(y))) || ys[0];
+  const sel = $('#season'); sel.replaceChildren(...ys.map((y) => new Option(`${y}년`, y))); sel.value = S.season;
+  const ms = seasonMatches(); const r = {W: 0, D: 0, L: 0}; let gf = 0, ga = 0;
+  for (const m of ms) { const x = result(m); if (x) { r[x]++; gf += +m.us; ga += +m.them; } }
+  $('#b-rec').replaceChildren(el('b', {text: `${r.W}승`}), ` ${r.D}무 ${r.L}패`);
+  $('#b-gf').textContent = `${gf} : ${ga}`;
+  $('#b-n').textContent = `${ms.length}경기`;
+}
+
+function totals() {
+  const ms = seasonMatches(); const t = new Map();
+  for (const p of S.players.values()) t.set(p.id, {id: p.id, no: p.no, name: p.name, att: 0, g: 0, a: 0, qp: 0});
+  for (const m of ms) for (const [pid, s] of Object.entries(m.stats || {})) {
+    const o = t.get(pid); if (!o || !s || !s.att) continue;
+    o.att += 1; o.g += +s.g || 0; o.a += +s.a || 0; o.qp += +s.qp || 0;
+  }
+  const n = ms.length;
+  return {rows: [...t.values()].map((o) => ({...o, pts: o.g + o.a, rate: n ? Math.round(o.att / n * 100) : 0})), n};
+}
+function renderStats() {
+  const {rows, n} = totals(); const {k, dir} = S.sort;
+  rows.sort((a, b) => {
+    if (k === 'no') return dir * ((a.no ?? 9999) - (b.no ?? 9999)) || byNo(a, b);
+    if (k === 'name') return dir * String(a.name).localeCompare(String(b.name), 'ko');
+    return dir * (a[k] - b[k]) || b.pts - a.pts || byNo(a, b);
+  });
+  document.querySelectorAll('#stats-table th').forEach((th) => th.setAttribute('aria-sort', th.dataset.k === k ? (dir > 0 ? 'ascending' : 'descending') : 'none'));
+  const body = $('#stats-body'); body.replaceChildren();
+  if (!rows.length) { const td = body.insertRow().insertCell(); td.colSpan = 8; td.style.textAlign = 'center'; td.textContent = S.pLoaded ? '등록된 선수가 없습니다.' : '불러오는 중…'; }
+  for (const r of rows) {
+    const tr = body.insertRow(); if (!r.att) tr.className = 'zero';
+    const c = (t, cls) => { const td = tr.insertCell(); td.textContent = t; if (cls) td.className = cls; };
+    c(r.no ?? '—', 'no'); c(r.name, 'nm'); c(r.att); c(n ? r.rate + '%' : '—', 'rate'); c(r.g); c(r.a); c(r.pts, 'pts');
+  }
+  const top = (key, label, unit) => {
+    const v = Math.max(0, ...rows.map((r) => r[key]));
+    const who = v > 0 ? rows.filter((r) => r[key] === v).sort(byNo).map((r) => r.name) : [];
+    const names = !who.length ? '아직 없음' : who.length > 3 ? `${who.slice(0, 2).join(', ')} 외 ${who.length - 2}명` : who.join(', ');
+    return el('div', {class: 'card'}, el('span', {text: label}), el('strong', {text: names}), el('em', {text: v ? `${v}${unit}` : ''}));
+  };
+  $('#leaders').replaceChildren(top('pts', '공격포인트 1위', 'P'), top('g', '득점왕', '골'), top('a', '도움왕', '개'), top('att', '출석왕', '회'));
+}
+document.querySelectorAll('#stats-table th button').forEach((b) => b.addEventListener('click', () => {
+  const k = b.parentElement.dataset.k;
+  if (S.sort.k === k) S.sort.dir *= -1; else S.sort = {k, dir: (k === 'no' || k === 'name') ? 1 : -1};
+  renderStats();
+}));
+
+function goalsOf(m) {
+  if (Array.isArray(m.goals)) return m.goals;
+  const out = [];
+  for (const [pid, s] of Object.entries(m.stats || {})) for (let i = 0; i < (+s?.g || 0); i++) out.push({s: pid, a: '', q: 0});
+  return out;
+}
+function renderMatches() {
+  const open = new Set([...document.querySelectorAll('details.match[open]')].map((d) => d.dataset.id));
+  const ms = seasonMatches(); const list = $('#match-list'); list.replaceChildren();
+  if (!ms.length) { list.append(el('div', {class: 'msg', text: !S.mLoaded ? '불러오는 중…' : S.canWrite === false ? `${S.season}년에 등록된 경기가 아직 없습니다.` : `${S.season}년에 등록된 경기가 아직 없습니다. 위의 '경기 결과 등록'으로 첫 경기를 남겨 주세요.`})); return; }
+  [...ms].reverse().forEach((m) => {
+    const wk = ms.indexOf(m) + 1; const x = result(m);
+    const goals = goalsOf(m);
+    const scorers = {}; for (const g of goals) if (g.s) scorers[g.s] = (scorers[g.s] || 0) + 1;
+    const scText = Object.entries(scorers).map(([pid, c]) => pname(pid) + (c > 1 ? ` ${c}골` : '')).join(', ');
+    const present = Object.entries(m.stats || {}).filter(([, s]) => s && s.att).map(([pid]) => pid);
+    const score = el('div', {class: 'score'}, x ? `${m.us} : ${m.them}` : '');
+    score.append(el('span', {class: 'res ' + (x || 'N'), text: x ? {W: '승', D: '무', L: '패'}[x] : '점수 미입력'}));
+    const sum = el('summary', {},
+      el('div', {class: 'wk'}, el('b', {text: `${wk}주차`}), fmtDate(m.date)),
+      score,
+      el('div', {class: 'opp', text: `vs ${m.opponent || '상대팀 미입력'}`}),
+      el('div', {class: 'hint', text: `출석 ${present.length}명${scText ? ' · 득점 ' + scText : ''}`}));
+    const qs = quartersOf(m);
+    if (qs) sum.append(el('div', {class: 'qstrip'}, ...qs.map((q, i) => el('span', {}, `${i + 1}Q `, el('b', {text: `${q.us}:${q.them}`})))));
+    const det = el('div', {class: 'detail'});
+    if (qs) {
+      const t = el('table', {class: 'qtbl'});
+      const hr = t.insertRow(); hr.append(el('th', {text: ''}), ...qs.map((_, i) => el('th', {text: `${i + 1}Q`})), el('th', {text: '합계'}));
+      for (const [lab, k] of [['우리', 'us'], [m.opponent || '상대', 'them']]) { const r = t.insertRow(); r.insertCell().textContent = lab; for (const q of qs) r.insertCell().textContent = q[k]; const c = r.insertCell(); c.className = 'tot'; c.textContent = m[k]; }
+      det.append(el('div', {}, el('h4', {text: '쿼터별 점수'}), el('div', {class: 'scroll'}, t)));
+    }
+    const mq = Array.isArray(m.quarters) ? m.quarters : [];
+    if (mq.some((q) => (q.goals || []).length)) {
+      det.append(el('div', {}, el('h4', {text: '쿼터별 골'}), el('div', {class: 'qlist'}, ...mq.map((q, i) => {
+        const gl = (q.goals || []).map((g) => `${g.s ? pname(g.s) : '득점자 미기록'}${g.a ? `(도움 ${pname(g.a)})` : ''}`).join(', ');
+        return el('div', {class: 'qline'}, el('div', {}, el('b', {text: `${i + 1}Q ${q.us}:${q.them}`}), gl ? `  ⚽ ${gl}` : '  골 없음'));
+      }))));
+    } else if (goals.length) det.append(el('div', {}, el('h4', {text: '골 기록'}), el('ol', {}, ...goals.map((g) => el('li', {text: `${qs && g.q ? g.q + 'Q · ' : ''}${g.s ? pname(g.s) : '득점자 미기록'}${g.a ? `  (도움 ${pname(g.a)})` : ''}`})))));
+    const absent = [...S.players.keys()].filter((pid) => !present.includes(pid));
+    det.append(el('div', {}, el('h4', {text: `출석 ${present.length}명`}), el('p', {text: present.map((pid) => S.players.get(pid)).filter(Boolean).sort(byNo).map((p) => p.name).join(', ') || '없음'})));
+    if (absent.length && present.length) det.append(el('div', {}, el('h4', {text: `불참 ${absent.length}명`}), el('p', {text: absent.map((pid) => S.players.get(pid)).sort(byNo).map((p) => p.name).join(', ')})));
+    if (m.note) det.append(el('div', {}, el('h4', {text: '메모'}), el('p', {text: m.note})));
+    if (S.canWrite !== false) det.append(el('div', {}, el('button', {class: 'btn small', type: 'button', text: '이 경기 수정', onclick: () => openEdit(m.id)})));
+    const d = el('details', {class: 'match', 'data-id': m.id}, sum, det);
+    if (open.has(m.id)) d.open = true;
+    list.append(d);
+  });
+}
+
+function openEdit(id) {
+  const m = id ? S.matches.find((x) => x.id === id) : null;
+  S.editId = m ? m.id : null;
+  let quarters;
+  const mq = m && Array.isArray(m.quarters) && m.quarters.length ? m.quarters : null;
+  if (mq) {
+    const allAtt = Object.entries(m.stats || {}).filter(([, s]) => s && s.att).map(([pid]) => pid);
+    const flat = goalsOf(m);
+    quarters = mq.map((q, i) => ({us: +q.us || 0, them: +q.them || 0, lu: Array.isArray(q.lu) ? [...q.lu] : [...allAtt],
+      goals: Array.isArray(q.goals) ? q.goals.map((g) => ({s: g.s || '', a: g.a || ''})) : flat.filter((g) => (+g.q || 1) === i + 1).map((g) => ({s: g.s || '', a: g.a || ''}))}));
+  } else if (m) {
+    const allAtt = Object.entries(m.stats || {}).filter(([, s]) => s && s.att).map(([pid]) => pid);
+    quarters = [{us: num(m.us) ?? 0, them: num(m.them) ?? 0, lu: allAtt, goals: goalsOf(m).map((g) => ({s: g.s || '', a: g.a || ''}))}];
+  } else quarters = [0, 1, 2, 3].map(() => ({us: 0, them: 0, lu: null, goals: []}));
+  const att0 = m ? new Set(Object.entries(m.stats || {}).filter(([, s]) => s && s.att).map(([pid]) => pid)) : new Set();
+  if (m) for (const q of quarters) for (const id of q.lu || []) att0.add(id);
+  S.F = {quarters, cur: 0, att: att0};
+  $('#ed-title').textContent = m ? '경기 결과 수정' : '경기 결과 등록';
+  $('#f-date').value = m?.date || (todayStr() < START_DATE ? '' : todayStr());
+  $('#f-opp').value = m?.opponent || '';
+  $('#f-note').value = m?.note || '';
+  $('#opp-list').replaceChildren(...[...new Set(S.matches.map((x) => x.opponent).filter(Boolean))].map((o) => el('option', {value: o})));
+  $('#save-status').textContent = ''; $('#save-status').classList.remove('err');
+  const dw = $('#del-wrap'); dw.replaceChildren(); dw.hidden = !m;
+  if (m) dw.append(delBtn('이 경기 삭제', async () => { await S.db.doc('matches/' + m.id).delete(); S.F = null; location.hash = 'matches'; }));
+  renderEditor();
+  if (location.hash !== '#edit') location.hash = 'edit'; else route();
+  window.scrollTo(0, 0);
+}
+const curQ = () => S.F.quarters[S.F.cur];
+function getLu() { return [...S.F.att].filter((id) => S.players.has(id)); }
+function ensureLu(i) { /* lineups follow the previous quarter until edited */ }
+function touchLu() { const q = curQ(); if (q.lu === null) q.lu = getLu(S.F.cur); return q; }
+function attSet() { return S.F.att; }
+function renderTotals() {
+  const us = S.F.quarters.reduce((t, q) => t + q.us, 0), them = S.F.quarters.reduce((t, q) => t + q.them, 0);
+  $('#o-us').textContent = us; $('#o-them').textContent = them;
+  $('#att-count').textContent = `참석 ${[...S.F.att].filter((id) => S.players.has(id)).length}명`;
+}
+function renderTabs() {
+  const box = $('#qtabs'); box.replaceChildren();
+  S.F.quarters.forEach((q, i) => {
+    const b = el('button', {type: 'button', class: 'qtab', role: 'tab', 'aria-selected': String(i === S.F.cur)}, el('b', {text: `${i + 1}Q ${q.us}:${q.them}`}));
+    b.addEventListener('click', () => { S.F.cur = i; renderEditor(); });
+    box.append(b);
+  });
+  const add = el('button', {type: 'button', class: 'qtab add', text: '+ 쿼터'});
+  add.addEventListener('click', () => { S.F.quarters.push({us: 0, them: 0, lu: null, goals: []}); S.F.cur = S.F.quarters.length - 1; renderEditor(); });
+  box.append(add);
+  const c = box.children[S.F.cur]; if (c) box.scrollLeft = Math.max(0, c.offsetLeft - 16);
+}
+function renderQScore() { const q = curQ(); $('#q-us').textContent = q.us; $('#q-them').textContent = q.them; $('#qp-title').textContent = `${S.F.cur + 1}쿼터 점수`; }
+function renderAttGrid() {
+  const g = $('#att-grid'); g.replaceChildren();
+  for (const p of sortedPlayers()) {
+    const b = el('button', {type: 'button', class: 'pchip', 'aria-pressed': String(S.F.att.has(p.id))}, el('em', {text: p.no ?? '—'}), p.name);
+    b.addEventListener('click', () => {
+      if (S.F.att.has(p.id)) S.F.att.delete(p.id); else S.F.att.add(p.id);
+      b.setAttribute('aria-pressed', String(S.F.att.has(p.id))); countAtt(); renderTabs(); renderPgrid(); renderGoals(); renderTotals();
+    });
+    g.append(b);
+  }
+  countAtt();
+}
+function countAtt() { $('#att-sel-count').textContent = `${[...S.F.att].filter((id) => S.players.has(id)).length}명 선택`; }
+function renderPgrid() { $('#lu-empty').hidden = getLu().length > 0; }
+function playerSelect(val, label, allowNone, exclude) {
+  const lu = new Set(getLu(S.F.cur));
+  const s = el('select', {'aria-label': label});
+  s.append(new Option(allowNone ? '도움 없음' : '득점자 선택', ''));
+  for (const p of sortedPlayers()) if (lu.has(p.id) && p.id !== exclude) s.append(new Option(`${p.no ?? ''} ${p.name}`.trim(), p.id));
+  if (val && !lu.has(val) && S.players.has(val)) s.append(new Option(`${S.players.get(val).name} (불참)`, val));
+  s.value = val || '';
+  return s;
+}
+function renderGoals() {
+  const q = curQ(); const box = $('#goals'); box.replaceChildren();
+  q.goals.forEach((g, i) => {
+    const sc = playerSelect(g.s, `${i + 1}번째 골 득점자`, false);
+    const as = playerSelect(g.a, `${i + 1}번째 골 도움`, true, g.s);
+    sc.addEventListener('change', () => { g.s = sc.value; if (g.a === g.s) g.a = ''; renderGoals(); renderTotals(); });
+    as.addEventListener('change', () => { g.a = as.value; renderTotals(); });
+    const x = el('button', {type: 'button', class: 'x', 'aria-label': `${i + 1}번째 골 지우기`, text: '×'});
+    x.addEventListener('click', () => { q.goals.splice(i, 1); renderGoals(); });
+    sc.classList.add('sc'); as.classList.add('as');
+    box.append(el('div', {class: 'goal'}, el('b', {text: `${i + 1}골`}), sc, as, x));
+  });
+  const w = $('#goal-warn'); const n = q.goals.length;
+  w.hidden = n === q.us;
+  w.textContent = n < q.us ? `이 쿼터 우리 점수는 ${q.us}점인데 골 기록은 ${n}개입니다. 자책골처럼 득점자가 없는 골이면 그대로 두셔도 됩니다.` : `골 기록(${n}개)이 이 쿼터 우리 점수(${q.us}점)보다 많습니다.`;
+  $('#del-q').hidden = S.F.cur < 4;
+}
+function renderEditor() { renderAttGrid(); renderTabs(); renderQScore(); renderPgrid(); renderGoals(); renderTotals(); }
+document.querySelectorAll('#qpanel .round').forEach((b) => b.addEventListener('click', () => {
+  const q = curQ(); const k = b.dataset.k; q[k] = Math.max(0, q[k] + +b.dataset.d); renderQScore(); renderGoals(); renderTabs(); renderTotals();
+}));
+$('#add-goal').addEventListener('click', () => {
+  const q = curQ(); q.goals.push({s: '', a: ''}); if (q.us < q.goals.length) q.us = q.goals.length;
+  renderQScore(); renderGoals(); renderTabs(); renderTotals();
+  const sels = document.querySelectorAll('#goals select'); sels[sels.length - 2]?.focus();
+});
+$('#att-all').addEventListener('click', () => { for (const id of S.players.keys()) S.F.att.add(id); renderEditor(); });
+$('#att-none').addEventListener('click', () => { S.F.att.clear(); renderEditor(); });
+$('#del-q').addEventListener('click', () => { S.F.quarters.splice(S.F.cur, 1); S.F.cur = Math.max(0, S.F.cur - 1); renderEditor(); });
+$('#cancel-btn').addEventListener('click', () => { S.F = null; location.hash = 'matches'; });
+$('#ed-form').addEventListener('submit', async (ev) => {
+  ev.preventDefault();
+  const st = $('#save-status'); st.classList.remove('err');
+  const fail = (t) => { st.textContent = t; st.classList.add('err'); };
+  const date = $('#f-date').value;
+  if (!date || !$('#f-date').validity.valid) return fail('경기 날짜를 입력하세요 (2027년 1월 1일 이후).');
+  if (!S.db) return fail('저장소에 연결되지 않았습니다.');
+  const quarters = S.F.quarters.map((q) => ({us: q.us, them: q.them, goals: q.goals.filter((g) => g.s || g.a).map((g) => ({s: g.s, a: g.a}))}));
+  for (const q of quarters) for (const g of q.goals) for (const id of [g.s, g.a]) if (id) S.F.att.add(id);
+  if (![...S.F.att].some((id) => S.players.has(id))) return fail('2단계에서 오늘 참석 선수를 골라 주세요.');
+  const stats = {};
+  for (const p of S.players.values()) stats[p.id] = {att: 0, g: 0, a: 0};
+  for (const id of S.F.att) if (stats[id]) stats[id].att = 1;
+  quarters.forEach((q) => { for (const g of q.goals) { if (g.s && stats[g.s]) stats[g.s].g += 1; if (g.a && stats[g.a]) stats[g.a].a += 1; } });
+  const goals = quarters.flatMap((q, i) => q.goals.map((g) => ({...g, q: i + 1})));
+  const doc = {date, opponent: $('#f-opp').value.trim(), us: quarters.reduce((t, q) => t + q.us, 0), them: quarters.reduce((t, q) => t + q.them, 0), quarters, goals, note: $('#f-note').value.trim(), stats, updatedAt: new Date().toISOString()};
+  const btn = $('#save-btn'); btn.disabled = true; st.textContent = '저장 중…';
+  try {
+    await (S.editId ? S.db.doc('matches/' + S.editId) : S.db.collection('matches').doc()).set(doc);
+    S.season = date.slice(0, 4); S.picked = true; S.F = null;
+    location.hash = 'matches'; notice('저장했습니다. 선수 기록에도 반영됐습니다.');
+    setTimeout(() => { if (!$('#notice').classList.contains('warn')) notice(''); }, 4000);
+  } catch (e) { fail(writeErr(e)); }
+  finally { btn.disabled = false; }
+});
+$('#add-match').addEventListener('click', () => openEdit(null));
+
+function delBtn(label, fn) {
+  const b = el('button', {class: 'btn small danger', type: 'button', text: label});
+  let armed = null;
+  b.addEventListener('click', async () => {
+    if (!armed) { b.textContent = '한 번 더 누르면 삭제'; armed = setTimeout(() => { armed = null; b.textContent = label; }, 4000); return; }
+    clearTimeout(armed); armed = null; b.disabled = true;
+    try { await fn(); } catch (e) { b.disabled = false; b.textContent = label; notice(writeErr(e), true); }
+  });
+  return b;
+}
+
+function renderRoster() {
+  const body = $('#roster-body');
+  if (body.contains(document.activeElement) && document.activeElement.tagName === 'INPUT') return;
+  const career = new Map();
+  for (const m of S.matches) for (const [pid, s] of Object.entries(m.stats || {})) if (s && s.att) career.set(pid, (career.get(pid) || 0) + 1);
+  body.replaceChildren();
+  for (const p of sortedPlayers()) {
+    const tr = body.insertRow();
+    const no = el('input', {type: 'number', min: '0', max: '999', inputmode: 'numeric', 'aria-label': `${p.name} 배번`}); no.value = p.no ?? '';
+    const nm = el('input', {type: 'text', class: 'nmi', 'aria-label': '이름'}); nm.value = p.name;
+    const save = async () => {
+      const next = {no: num(no.value), name: nm.value.trim() || p.name};
+      if (next.no === p.no && next.name === p.name) return;
+      try { await S.db.doc('players/' + p.id).set(next); } catch (e) { notice(writeErr(e), true); no.value = p.no ?? ''; nm.value = p.name; }
+    };
+    no.addEventListener('change', save); nm.addEventListener('change', save);
+    tr.insertCell().append(no); tr.insertCell().append(nm);
+    const c = tr.insertCell(); c.className = 'car'; c.textContent = `${career.get(p.id) || 0}회`;
+    if (S.writerCell) tr.insertCell().append(S.writerCell(p));
+    tr.insertCell().append(delBtn('삭제', async () => { await S.db.doc('players/' + p.id).delete(); }));
+  }
+}
+$('#add-form').addEventListener('submit', async (ev) => {
+  ev.preventDefault();
+  const st = $('#add-status'); const name = $('#a-name').value.trim();
+  if (!name) { st.textContent = '이름을 입력하세요.'; return; }
+  try { await S.db.collection('players').add({no: num($('#a-no').value), name}); $('#a-name').value = ''; $('#a-no').value = ''; st.textContent = `${name} 선수를 추가했습니다.`; }
+  catch (e) { st.textContent = writeErr(e); }
+});
+
+function applyRole() {
+  const w = S.canWrite !== false;
+  document.querySelectorAll('.writer').forEach((x) => { x.hidden = !w; });
+  $('#tab-roster').hidden = !w || S.isMaster === false;
+  $('#foot').textContent = w ? `${S.who || '운영진'}(으)로 로그인되어 있습니다. 등록·수정한 내용은 바로 모두에게 보입니다.` : '기록은 기록 담당자가 경기 후 등록합니다.';
+  $('#admin-btn').textContent = w ? '로그아웃' : '기록 담당 로그인';
+  if ($('#th-writer')) $('#th-writer').hidden = !S.isMaster;
+}
+function renderAll() {
+  renderSeason(); renderStats(); renderMatches(); renderRoster();
+  if (S.F && !$('#v-edit').hidden) renderEditor();
+}
+function route() {
+  let v = location.hash.slice(1); if (!VIEWS.includes(v)) v = 'stats';
+  if ((v === 'edit' || v === 'roster') && S.canWrite === false) v = 'stats';
+  if (v === 'roster' && S.isMaster === false) v = 'stats';
+  if (v === 'edit' && !S.F) { openEdit(null); return; }
+  for (const x of VIEWS) $('#v-' + x).hidden = x !== v;
+  const navKey = v === 'edit' ? 'matches' : v;
+  document.querySelectorAll('nav.tabs a').forEach((a) => a.setAttribute('aria-current', a.getAttribute('href') === '#' + navKey ? 'page' : 'false'));
+}
+window.addEventListener('hashchange', route);
+$('#season').addEventListener('change', (e) => { S.season = e.target.value; S.picked = true; renderAll(); });
+
+applyRole(); route(); renderAll();
+
+const SB_URL = 'https://juufopxdxsbjrqzosgxv.supabase.co', SB_KEY = 'sb_publishable_hcUmQmnni_2Q5wlmj31hBw_x3OX0gGd';
+const H = {apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY, 'Content-Type': 'application/json'};
+const store = {get: (k) => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { v === null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch {} }};
+let PASS = store.get('fc_pass');
+async function rpc(fn, args) {
+  const r = await fetch(`${SB_URL}/rest/v1/rpc/${fn}`, {method: 'POST', headers: H, body: JSON.stringify(args)});
+  if (!r.ok) { const t = await r.text(); const e = new Error(t); e.code = /unauthorized/.test(t) ? 'auth' : 'net'; throw e; }
+  const t = await r.text(); return t ? JSON.parse(t) : null;
+}
+async function load() {
+  try {
+    const [p, m] = await Promise.all(['fc_players?select=id,no,name', 'fc_matches?select=id,doc'].map((q) => fetch(`${SB_URL}/rest/v1/${q}`, {headers: H}).then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); })));
+    S.players = new Map(p.map((x) => [x.id, {id: x.id, no: num(x.no), name: String(x.name ?? '')}]));
+    S.matches = m.map((x) => ({...(x.doc || {}), id: x.id}));
+    S.pLoaded = S.mLoaded = true;
+    if ($('#notice').textContent.startsWith('기록을 불러오지')) notice('');
+    renderAll();
+  } catch { notice('기록을 불러오지 못했습니다. 잠시 후 새로고침해 주세요.', true); }
+}
+const uid = () => (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2));
+async function save(c, id, d) {
+  if (c === 'matches') await rpc('fc_save_match', {p_pass: PASS || '', p_id: id, p_doc: d});
+  else await rpc('fc_save_player', {p_pass: PASS || '', p_id: id, p_no: d.no, p_name: d.name});
+  await load();
+}
+async function del(c, id) { await rpc(c === 'matches' ? 'fc_delete_match' : 'fc_delete_player', {p_pass: PASS || '', p_id: id}); await load(); }
+S.db = {
+  doc: (path) => { const [c, id] = path.split('/'); return {set: (d) => save(c, id, d), delete: () => del(c, id)}; },
+  collection: (c) => ({doc: () => S.db.doc(`${c}/${uid()}`), add: (d) => save(c, uid(), d)}),
+};
+S.canWrite = false; S.isMaster = false; S.who = ''; S.writers = new Set();
+async function whoami(p) { try { return await rpc('fc_whoami', {p_pass: p}); } catch { return null; } }
+function setRole(role, p) {
+  S.canWrite = !!role; S.isMaster = role === 'master';
+  const pid = role === 'writer' ? p.split(':')[0] : '';
+  S.who = role === 'master' ? '대표 관리자' : (S.players.get(pid)?.name || '기록 담당');
+  applyRole(); route(); renderAll();
+}
+async function loadWriters() { try { S.writers = new Set(await rpc('fc_writer_ids', {}) || []); } catch {} }
+S.writerCell = (p) => {
+  const on = S.writers.has(p.id);
+  const b = el('button', {type: 'button', class: 'btn small' + (on ? ' pri' : ''), text: on ? '담당 ✓' : '지정'});
+  b.addEventListener('click', async () => {
+    let pin = '';
+    if (on) { if (!confirm(`${p.name} 선수를 기록 담당에서 빼시겠습니까?`)) return; }
+    else {
+      pin = (prompt(`${p.name} 선수가 로그인할 때 쓸 PIN 숫자 6자리를 정해 주세요.
+정한 PIN은 본인에게 따로 알려 주세요.`) || '').trim();
+      if (!pin) return;
+      if (!/^[0-9]{6}$/.test(pin)) { notice('PIN은 숫자 6자리로 정해 주세요.', true); return; }
+    }
+    b.disabled = true;
+    try { await rpc('fc_set_writer', {p_pass: PASS || '', p_id: p.id, p_pin: pin}); await loadWriters(); renderRoster(); notice(on ? `${p.name} 선수를 기록 담당에서 뺐습니다.` : `${p.name} 선수를 기록 담당으로 지정했습니다.`); }
+    catch (e) { b.disabled = false; notice(writeErr(e), true); }
+  });
+  return b;
+};
+function fillWho() {
+  const s = $('#login-who'); s.replaceChildren(new Option('선택하세요', ''));
+  for (const p of sortedPlayers()) if (S.writers.has(p.id)) s.append(new Option(`${p.no ?? ''} ${p.name}`.trim(), p.id));
+  s.append(new Option('대표 관리자', 'master'));
+  const lab = () => { $('#login-lab').textContent = s.value === 'master' ? '관리자 비밀번호' : 'PIN (숫자 6자리)'; $('#login-pass').inputMode = s.value === 'master' ? 'text' : 'numeric'; };
+  s.onchange = lab; lab();
+}
+const dlg = $('#login-dlg');
+$('#admin-btn').addEventListener('click', () => {
+  if (S.canWrite) { PASS = null; store.set('fc_pass', null); setRole(null, ''); return; }
+  $('#login-err').textContent = ''; $('#login-pass').value = '';
+  fillWho(); loadWriters().then(() => { const v = $('#login-who').value; fillWho(); $('#login-who').value = v; });
+  if (dlg.showModal) dlg.showModal(); else dlg.setAttribute('open', '');
+  setTimeout(() => $('#login-pass').focus(), 50);
+});
+$('#login-cancel').addEventListener('click', () => dlg.close());
+$('#login-form').addEventListener('submit', async (ev) => {
+  ev.preventDefault();
+  const who = $('#login-who').value; const v = $('#login-pass').value.trim();
+  if (!who) { $('#login-err').textContent = '이름을 골라 주세요.'; return; }
+  if (!v) return;
+  const p = who === 'master' ? v : `${who}:${v}`;
+  $('#login-err').textContent = '확인 중…';
+  const role = await whoami(p);
+  if (role) { PASS = p; store.set('fc_pass', p); dlg.close(); setRole(role, p); notice(`${S.who}(으)로 로그인했습니다. 경기 결과 탭에서 등록할 수 있습니다.`); setTimeout(() => notice(''), 4000); }
+  else $('#login-err').textContent = who === 'master' ? '비밀번호가 맞지 않습니다.' : 'PIN이 맞지 않습니다.';
+});
+document.addEventListener('visibilitychange', () => { if (!document.hidden && !S.F) load(); });
+setInterval(() => { if (!document.hidden && !S.F) load(); }, 60000);
+(async () => {
+  await Promise.all([load(), loadWriters()]);
+  if (PASS) { const role = await whoami(PASS); if (role) setRole(role, PASS); else { PASS = null; store.set('fc_pass', null); } }
+})();
+}
+</script>
+</body>
+</html>
