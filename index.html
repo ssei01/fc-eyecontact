@@ -311,7 +311,7 @@ const $ = (s) => document.querySelector(s);
 const el = (tag, props = {}, ...kids) => { const e = document.createElement(tag); for (const [k, v] of Object.entries(props)) { if (k === 'class') e.className = v; else if (k === 'text') e.textContent = v; else if (k.startsWith('on')) e.addEventListener(k.slice(2), v); else e.setAttribute(k, v); } e.append(...kids); return e; };
 const START = '2027', START_DATE = '2027-01-01';
 // 벌금: 경기가 있었던 달(지난 달까지) 중 한 번도 참석하지 않은 달마다 FINE_PER_MONTH원. null이면 횟수로 표시.
-const FINE_PER_MONTH = null;
+const FINE_PER_MONTH = 20000;
 const won = (v) => v % 10000 === 0 ? `${v / 10000}만원` : `${v.toLocaleString('ko-KR')}원`;
 const S = {db: null, players: new Map(), matches: [], pLoaded: false, mLoaded: false, season: null, picked: false, sort: {k: 'no', dir: 1}, editId: null, F: null, canWrite: false};
 const VIEWS = ['stats', 'matches', 'edit', 'roster'];
