@@ -81,6 +81,13 @@ tr.zero td{color:var(--mute)}
 .btn:disabled{opacity:.5;cursor:default}
 :focus-visible{outline:2px solid var(--red2);outline-offset:2px}
 .matches{display:grid;gap:10px}
+.upc{background:var(--panel);border:1px dashed var(--red2);border-radius:12px;padding:14px 16px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center}
+.upc .when{font-size:13px;color:var(--mute)}.upc .when b{color:var(--ink);font-size:15px;margin-right:6px}
+.upc .opp{font-weight:700;font-size:17px}.upc .tag{font-size:12px;font-weight:700;color:#fff;background:var(--red2);border-radius:999px;padding:3px 10px;justify-self:end}
+.upc .tag.wait{background:none;color:var(--red2);border:1px solid var(--red2)}
+.upc p{grid-column:1/-1;margin:0;font-size:13px;color:var(--mute)}.upc .btn{grid-column:1/-1;justify-self:start;margin-top:6px}
+.upc-h{font-size:14px;color:var(--mute);margin:4px 0 -2px;font-weight:600}
+#next-match{margin:0 0 14px}
 details.match{background:var(--panel);border:1px solid var(--line);border-radius:12px}
 details.match summary{list-style:none;cursor:pointer;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;align-items:center;padding:14px 16px}
 details.match summary::-webkit-details-marker{display:none}
@@ -217,6 +224,7 @@ dialog select{display:block;width:100%;min-height:46px;margin-top:6px;font-size:
   <div id="notice" class="msg" hidden></div>
 
   <section id="v-stats">
+    <div id="next-match"></div>
     <div class="plan">
       <h3>2027년 운영진 및 계획</h3>
       <dl>
@@ -250,16 +258,16 @@ dialog select{display:block;width:100%;min-height:46px;margin-top:6px;font-size:
   <section id="v-matches" hidden>
     <h2>경기 결과</h2>
     <p class="sub">경기를 누르면 골 기록과 출석 명단이 펼쳐집니다.</p>
-    <div class="addbar writer" hidden><button class="btn pri wide" type="button" id="add-match">+ 경기 결과 등록</button></div>
+    <div class="addbar writer" hidden><button class="btn pri wide" type="button" id="add-match">+ 경기 등록 (일정·결과)</button></div>
     <div class="matches" id="match-list"></div>
   </section>
 
   <section id="v-edit" class="ed" hidden>
     <h2 id="ed-title">경기 결과 등록</h2>
-    <p class="sub">참석 선수를 고른 뒤 쿼터마다 점수와 골을 기록하세요.</p>
+    <p class="sub">경기 전이면 1단계만 채우고 '일정만 저장'을 누르세요. 경기 후에는 참석 선수와 쿼터별 점수·골을 넣고 '결과 저장'을 누르세요.</p>
     <form id="ed-form" novalidate>
       <h3><span class="n">1</span>경기 정보</h3>
-      <label class="f">경기 날짜<input type="date" id="f-date" required min="2027-01-01" max="2100-12-31"></label>
+      <div class="dt2" style="display:grid;grid-template-columns:1.4fr 1fr;gap:10px"><label class="f">경기 날짜<input type="date" id="f-date" required min="2027-01-01" max="2100-12-31"></label><label class="f">시간 (선택)<input type="time" id="f-time" step="300"></label></div>
       <label class="f">상대팀<input type="text" id="f-opp" list="opp-list" placeholder="예: FC 한강" autocomplete="off" enterkeyhint="done"></label>
       <datalist id="opp-list"></datalist>
 
@@ -291,7 +299,8 @@ dialog select{display:block;width:100%;min-height:46px;margin-top:6px;font-size:
 
       <div class="savebar">
         <button type="button" class="btn" id="cancel-btn">취소</button>
-        <button type="submit" class="btn pri" id="save-btn">저장</button>
+        <button type="button" class="btn" id="sched-btn">일정만 저장</button>
+        <button type="submit" class="btn pri" id="save-btn">결과 저장</button>
       </div>
       <p class="status" id="save-status" role="status"></p>
     </form>
@@ -345,7 +354,16 @@ function seasons() {
   const ty = todayStr().slice(0, 4); ys.add(ty > START ? ty : START);
   return [...ys].sort().reverse();
 }
-const seasonMatches = () => S.matches.filter((m) => String(m.date || '').startsWith(S.season)).sort((a, b) => String(a.date).localeCompare(String(b.date)));
+const upcoming = () => S.matches.filter((m) => m.scheduled).sort((a, b) => `${a.date} ${a.time || ''}`.localeCompare(`${b.date} ${b.time || ''}`));
+const whenText = (m) => `${fmtDate(m.date)}${m.time ? ' ' + m.time : ''}`;
+function upcCard(m) {
+  const past = String(m.date) < todayStr();
+  const c = el('div', {class: 'upc'}, el('div', {class: 'when'}, el('b', {text: past ? '결과 입력 대기' : '예정 경기'}), whenText(m)), el('span', {class: 'tag' + (past ? ' wait' : ''), text: past ? '대기' : '예정'}), el('div', {class: 'opp', text: `vs ${m.opponent || '상대팀 미정'}`}));
+  if (m.note) c.append(el('p', {text: m.note}));
+  if (S.canWrite !== false) c.append(el('button', {class: 'btn small', type: 'button', text: past ? '결과 입력' : '일정 수정 · 결과 입력', onclick: () => openEdit(m.id)}));
+  return c;
+}
+const seasonMatches = () => S.matches.filter((m) => !m.scheduled && String(m.date || '').startsWith(S.season)).sort((a, b) => String(a.date).localeCompare(String(b.date)));
 const quartersOf = (m) => Array.isArray(m.quarters) && m.quarters.length ? m.quarters.map((q) => ({us: +q.us || 0, them: +q.them || 0})) : null;
 const result = (m) => (num(m.us) === null || num(m.them) === null) ? null : (m.us > m.them ? 'W' : m.us < m.them ? 'L' : 'D');
 
@@ -416,6 +434,9 @@ function goalsOf(m) {
 function renderMatches() {
   const open = new Set([...document.querySelectorAll('details.match[open]')].map((d) => d.dataset.id));
   const ms = seasonMatches(); const list = $('#match-list'); list.replaceChildren();
+  const up = upcoming();
+  if (up.length) { list.append(el('div', {class: 'upc-h', text: '예정 경기'}), ...up.map(upcCard)); if (ms.length) list.append(el('div', {class: 'upc-h', text: `${S.season}년 경기 결과`})); }
+  const nm = $('#next-match'); nm.replaceChildren(); const nx = up.find((m) => String(m.date) >= todayStr()) || up[0]; if (nx) nm.append(upcCard(nx));
   if (!ms.length) { list.append(el('div', {class: 'msg', text: !S.mLoaded ? '불러오는 중…' : S.canWrite === false ? `${S.season}년에 등록된 경기가 아직 없습니다.` : `${S.season}년에 등록된 경기가 아직 없습니다. 위의 '경기 결과 등록'으로 첫 경기를 남겨 주세요.`})); return; }
   [...ms].reverse().forEach((m) => {
     const wk = ms.indexOf(m) + 1; const x = result(m);
@@ -462,7 +483,8 @@ function openEdit(id) {
   S.editId = m ? m.id : null;
   let quarters;
   const mq = m && Array.isArray(m.quarters) && m.quarters.length ? m.quarters : null;
-  if (mq) {
+  if (m && m.scheduled) quarters = [0, 1, 2, 3].map(() => ({us: 0, them: 0, lu: null, goals: []}));
+  else if (mq) {
     const allAtt = Object.entries(m.stats || {}).filter(([, s]) => s && s.att).map(([pid]) => pid);
     const flat = goalsOf(m);
     quarters = mq.map((q, i) => ({us: +q.us || 0, them: +q.them || 0, lu: Array.isArray(q.lu) ? [...q.lu] : [...allAtt],
@@ -474,7 +496,9 @@ function openEdit(id) {
   const att0 = m ? new Set(Object.entries(m.stats || {}).filter(([, s]) => s && s.att).map(([pid]) => pid)) : new Set();
   if (m) for (const q of quarters) for (const id of q.lu || []) att0.add(id);
   S.F = {quarters, cur: 0, att: att0};
-  $('#ed-title').textContent = m ? '경기 결과 수정' : '경기 결과 등록';
+  $('#ed-title').textContent = !m ? '경기 등록' : m.scheduled ? '예정 경기 · 결과 입력' : '경기 결과 수정';
+  $('#f-time').value = m?.time || '';
+  $('#sched-btn').hidden = !!(m && !m.scheduled);
   $('#f-date').value = m?.date || (todayStr() < START_DATE ? '' : todayStr());
   $('#f-opp').value = m?.opponent || '';
   $('#f-note').value = m?.note || '';
@@ -577,7 +601,7 @@ $('#ed-form').addEventListener('submit', async (ev) => {
   for (const id of S.F.att) if (stats[id]) stats[id].att = 1;
   quarters.forEach((q) => { for (const g of q.goals) { if (g.s && stats[g.s]) stats[g.s].g += 1; if (g.a && stats[g.a]) stats[g.a].a += 1; } });
   const goals = quarters.flatMap((q, i) => q.goals.map((g) => ({...g, q: i + 1})));
-  const doc = {date, opponent: $('#f-opp').value.trim(), us: quarters.reduce((t, q) => t + q.us, 0), them: quarters.reduce((t, q) => t + q.them, 0), quarters, goals, note: $('#f-note').value.trim(), stats, updatedAt: new Date().toISOString()};
+  const doc = {date, time: $('#f-time').value || '', opponent: $('#f-opp').value.trim(), us: quarters.reduce((t, q) => t + q.us, 0), them: quarters.reduce((t, q) => t + q.them, 0), quarters, goals, note: $('#f-note').value.trim(), stats, updatedAt: new Date().toISOString()};
   const btn = $('#save-btn'); btn.disabled = true; st.textContent = '저장 중…';
   try {
     await (S.editId ? S.db.doc('matches/' + S.editId) : S.db.collection('matches').doc()).set(doc);
@@ -588,6 +612,21 @@ $('#ed-form').addEventListener('submit', async (ev) => {
   finally { btn.disabled = false; }
 });
 $('#add-match').addEventListener('click', () => openEdit(null));
+$('#sched-btn').addEventListener('click', async () => {
+  const st = $('#save-status'); st.classList.remove('err');
+  const fail = (t) => { st.textContent = t; st.classList.add('err'); };
+  const date = $('#f-date').value;
+  if (!date || !$('#f-date').validity.valid) return fail('경기 날짜를 입력하세요 (2027년 1월 1일 이후).');
+  if (!S.db) return fail('저장소에 연결되지 않았습니다.');
+  const doc = {date, time: $('#f-time').value || '', opponent: $('#f-opp').value.trim(), note: $('#f-note').value.trim(), scheduled: true, updatedAt: new Date().toISOString()};
+  const b = $('#sched-btn'); b.disabled = true; st.textContent = '저장 중…';
+  try {
+    await (S.editId ? S.db.doc('matches/' + S.editId) : S.db.collection('matches').doc()).set(doc);
+    S.F = null; location.hash = 'matches'; notice('경기 일정을 저장했습니다. 경기 후 이 일정을 눌러 결과를 입력하세요.');
+    setTimeout(() => { if (!$('#notice').classList.contains('warn')) notice(''); }, 4000);
+  } catch (e) { fail(writeErr(e)); }
+  finally { b.disabled = false; }
+});
 
 function delBtn(label, fn) {
   const b = el('button', {class: 'btn small danger', type: 'button', text: label});
