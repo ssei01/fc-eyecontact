@@ -785,7 +785,7 @@ setInterval(() => { if (!document.hidden && !S.F) load(); }, 60000);
 (async () => {
   (async () => {
     let vid = store.get('fc_vid'); if (!vid) { vid = uid(); store.set('fc_vid', vid); }
-    try { const v = await rpc('fc_visit', {p_vid: vid}); if (v) $('#visits').textContent = `오늘 방문 ${v.today}명 · 누적 방문자 ${v.total}명`; } catch {}
+    try { const v = await rpc('fc_visit', {p_vid: vid}); if (v) $('#visits').textContent = `오늘 방문 ${v.today}회 · 누적 방문 ${v.total}회`; } catch {}
   })();
   await Promise.all([load(), loadWriters()]);
   if (PASS) { const role = await whoami(PASS); if (role) setRole(role, PASS); else { PASS = null; store.set('fc_pass', null); } }
