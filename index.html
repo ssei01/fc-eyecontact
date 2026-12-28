@@ -63,6 +63,8 @@ th button:focus-visible{outline:2px solid var(--red2);outline-offset:-2px}
 td.no{color:var(--mute);width:3.5em}
 td.nm{font-weight:500}
 td.pts{font-weight:700;color:var(--red2)}
+#stats-table th.fine,#stats-table td.fine{border-left:2px solid var(--line);background:rgba(0,0,0,.035)}
+td.fine{font-weight:700;white-space:nowrap}td.fine.has{color:var(--red2)}td.fine.none{color:var(--mute);font-weight:400}
 tr.zero td{color:var(--mute)}
 .legend{font-size:13px;color:var(--mute);margin:8px 0 0}
 .addbar{margin-bottom:14px}
@@ -169,7 +171,7 @@ dialog select{display:block;width:100%;min-height:46px;margin-top:6px;font-size:
  nav.tabs a{font-size:15px}
  h2{font-size:19px}.sub{font-size:14px}
  .leaders{gap:8px}.leaders .card{padding:10px 12px}.leaders strong{font-size:15px}.leaders em{font-size:22px}
- th,td{padding:0 6px}th button{padding:0 6px;font-size:12px}
+ th,td{padding:0 4px}th button{padding:0 3px;font-size:12px}
  .rate{display:none}
  td.no{width:2.4em;font-size:13px}
  .score{font-size:26px}
@@ -221,11 +223,12 @@ dialog select{display:block;width:100%;min-height:46px;margin-top:6px;font-size:
           <th data-k="g"><button type="button">득점</button></th>
           <th data-k="a"><button type="button">도움</button></th>
           <th data-k="pts"><button type="button">공격P</button></th>
+          <th data-k="fine" class="fine"><button type="button">벌금</button></th>
         </tr></thead>
         <tbody id="stats-body"></tbody>
       </table>
     </div>
-    <p class="legend">출석 = 참석한 경기 수. 공격P(공격포인트) = 득점 + 도움.</p>
+    <p class="legend">출석 = 참석한 경기 수. 공격P(공격포인트) = 득점 + 도움. 벌금 = 경기가 있었던 달 중 한 번도 참석하지 않은 달마다 자동으로 쌓입니다(그 달이 끝난 뒤 반영, 해당 시즌 누적).</p>
   </section>
 
   <section id="v-matches" hidden>
@@ -307,6 +310,9 @@ dialog select{display:block;width:100%;min-height:46px;margin-top:6px;font-size:
 const $ = (s) => document.querySelector(s);
 const el = (tag, props = {}, ...kids) => { const e = document.createElement(tag); for (const [k, v] of Object.entries(props)) { if (k === 'class') e.className = v; else if (k === 'text') e.textContent = v; else if (k.startsWith('on')) e.addEventListener(k.slice(2), v); else e.setAttribute(k, v); } e.append(...kids); return e; };
 const START = '2027', START_DATE = '2027-01-01';
+// 벌금: 경기가 있었던 달(지난 달까지) 중 한 번도 참석하지 않은 달마다 FINE_PER_MONTH원. null이면 횟수로 표시.
+const FINE_PER_MONTH = null;
+const won = (v) => v % 10000 === 0 ? `${v / 10000}만원` : `${v.toLocaleString('ko-KR')}원`;
 const S = {db: null, players: new Map(), matches: [], pLoaded: false, mLoaded: false, season: null, picked: false, sort: {k: 'no', dir: 1}, editId: null, F: null, canWrite: false};
 const VIEWS = ['stats', 'matches', 'edit', 'roster'];
 const todayStr = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
@@ -346,7 +352,12 @@ function totals() {
     o.att += 1; o.g += +s.g || 0; o.a += +s.a || 0; o.qp += +s.qp || 0;
   }
   const n = ms.length;
-  return {rows: [...t.values()].map((o) => ({...o, pts: o.g + o.a, rate: n ? Math.round(o.att / n * 100) : 0})), n};
+  const kst = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 7);
+  const months = [...new Set(ms.map((m) => String(m.date).slice(0, 7)))].filter((mo) => mo < kst);
+  const present = new Map(months.map((mo) => [mo, new Set()]));
+  for (const m of ms) { const set = present.get(String(m.date).slice(0, 7)); if (set) for (const [pid, s] of Object.entries(m.stats || {})) if (s && s.att) set.add(pid); }
+  const missed = (id) => months.filter((mo) => !present.get(mo).has(id));
+  return {rows: [...t.values()].map((o) => { const mm = missed(o.id); return {...o, pts: o.g + o.a, rate: n ? Math.round(o.att / n * 100) : 0, fineN: mm.length, fineM: mm, fine: mm.length * (FINE_PER_MONTH || 1)}; }), n, months};
 }
 function renderStats() {
   const {rows, n} = totals(); const {k, dir} = S.sort;
@@ -357,11 +368,14 @@ function renderStats() {
   });
   document.querySelectorAll('#stats-table th').forEach((th) => th.setAttribute('aria-sort', th.dataset.k === k ? (dir > 0 ? 'ascending' : 'descending') : 'none'));
   const body = $('#stats-body'); body.replaceChildren();
-  if (!rows.length) { const td = body.insertRow().insertCell(); td.colSpan = 8; td.style.textAlign = 'center'; td.textContent = S.pLoaded ? '등록된 선수가 없습니다.' : '불러오는 중…'; }
+  if (!rows.length) { const td = body.insertRow().insertCell(); td.colSpan = 9; td.style.textAlign = 'center'; td.textContent = S.pLoaded ? '등록된 선수가 없습니다.' : '불러오는 중…'; }
   for (const r of rows) {
     const tr = body.insertRow(); if (!r.att) tr.className = 'zero';
     const c = (t, cls) => { const td = tr.insertCell(); td.textContent = t; if (cls) td.className = cls; };
     c(r.no ?? '—', 'no'); c(r.name, 'nm'); c(r.att); c(n ? r.rate + '%' : '—', 'rate'); c(r.g); c(r.a); c(r.pts, 'pts');
+    const f = tr.insertCell(); f.className = 'fine ' + (r.fineN ? 'has' : 'none');
+    f.textContent = r.fineN ? (FINE_PER_MONTH ? won(r.fineN * FINE_PER_MONTH) : `${r.fineN}회`) : '—';
+    if (r.fineN) f.title = '불참한 달: ' + r.fineM.map((mo) => `${+mo.slice(5)}월`).join(', ');
   }
   const top = (key, label, unit) => {
     const v = Math.max(0, ...rows.map((r) => r[key]));
