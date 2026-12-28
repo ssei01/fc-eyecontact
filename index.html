@@ -62,6 +62,11 @@ th button:focus-visible{outline:2px solid var(--red2);outline-offset:-2px}
 .roster th{font-size:13px;color:var(--mute);font-weight:500}
 td.no{color:var(--mute);width:3.5em}
 td.nm{font-weight:500}
+.plan{background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--red2);border-radius:12px;padding:14px 16px;margin:4px 0 20px}
+.plan h3{margin:0 0 10px;font-size:16px}
+.plan dl{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:0;font-size:14px}
+.plan dt{color:var(--mute);white-space:nowrap}.plan dd{margin:0;word-break:keep-all}.plan b{color:var(--red2)}
+@media(max-width:420px){.plan dl{grid-template-columns:1fr;gap:2px}.plan dd{margin-bottom:6px}}
 td.pts{font-weight:700;color:var(--red2)}
 #stats-table th.fine,#stats-table td.fine{border-left:2px solid var(--line);background:rgba(0,0,0,.035)}
 td.fine{font-weight:700;white-space:nowrap}td.fine.has{color:var(--red2)}td.fine.none{color:var(--mute);font-weight:400}
@@ -210,6 +215,15 @@ dialog select{display:block;width:100%;min-height:46px;margin-top:6px;font-size:
   <div id="notice" class="msg" hidden></div>
 
   <section id="v-stats">
+    <div class="plan">
+      <h3>2027년 운영진 및 계획</h3>
+      <dl>
+        <dt>운영진</dt><dd>강명준 · 김세연 · 정재연 · 배준호 · 김준</dd>
+        <dt>기록관 및 고문위원</dt><dd>송태국</dd>
+        <dt>팀 운영 계좌</dt><dd>카카오뱅크 <b>7979-18-25328</b> (예금주 정재연)</dd>
+        <dt>참석 규정</dt><dd>매월 최소 1회 참석, 미참석 시 벌금 <b>2만원</b></dd>
+      </dl>
+    </div>
     <h2>선수 기록</h2>
     <p class="sub">등록된 경기 결과로 자동 집계됩니다. 열 제목을 누르면 그 기준으로 정렬됩니다.</p>
     <div class="leaders" id="leaders"></div>
